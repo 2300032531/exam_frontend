@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext } from "react";
+import React, { useContext, useState, useEffect, useCallback } from "react";
 import axios from "axios";
 import { UserContext } from "./userContext";
 import { Link } from "react-router-dom";
@@ -12,11 +12,7 @@ const Home = () => {
   const [recentStats, setRecentStats] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     setLoading(true);
     try {
       // Fetch quizzes
@@ -25,10 +21,7 @@ const Home = () => {
 
       // If user is teacher, fetch additional statistics
       if (user && user.data.user.is_teacher) {
-        const [statsResponse, recentResponse] = await Promise.all([
-          axios.get("http://localhost:8082/quiz-statistics"),
-          axios.get("http://localhost:8082/quiz-results/recent")
-        ]);
+        const recentResponse = await axios.get("http://localhost:8082/quiz-results/recent");
         
         // Calculate quick stats
         const stats = {
@@ -46,7 +39,11 @@ const Home = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
   const handleLogout = () => {
     setUser(null);
